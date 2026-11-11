@@ -45,7 +45,9 @@ if __name__ == '__main__':
         sys.exit(1)
     ast = parse_result.value
     env = {}
-    ast.eval(env)
+
+    indent = 0
+    ast.eval(env, indent)
 
     sys.stdout.write('Final variable values:\n')
     for name in env:
