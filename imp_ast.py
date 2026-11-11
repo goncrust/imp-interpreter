@@ -26,8 +26,13 @@
 from equality import *
 
 INDENT = "    "
+PRINT_EXPRS = True
 
-def smtm_pln(stmt, env, indent):
+def print_expr(line):
+    if PRINT_EXPRS:
+        print(line)
+
+def stmt_pln(stmt, env, indent):
     return INDENT*indent + "< " + repr(stmt) + ", " + str(env) + " > --> "
 
 def expr_pln(exp, env, indent):
@@ -51,7 +56,7 @@ class AssignStatement(Statement):
         return 'AssignStatement(%s, %s)' % (self.name, self.aexp)
 
     def eval(self, env, indent=0):
-        toprint = smtm_pln(self, env, indent)
+        toprint = stmt_pln(self, env, indent)
         value = self.aexp.eval(env, indent+1)
         env[self.name] = value
         print(toprint + str(env))
@@ -65,7 +70,7 @@ class CompoundStatement(Statement):
         return 'CompoundStatement(%s, %s)' % (self.first, self.second)
 
     def eval(self, env, indent=0):
-        toprint = smtm_pln(self, env, indent)
+        toprint = stmt_pln(self, env, indent)
         self.first.eval(env, indent+1)
         self.second.eval(env, indent+1)
         print(toprint + str(env))
@@ -80,7 +85,7 @@ class IfStatement(Statement):
         return 'IfStatement(%s, %s, %s)' % (self.condition, self.true_stmt, self.false_stmt)
 
     def eval(self, env, indent=0):
-        toprint = smtm_pln(self, env, indent)
+        toprint = stmt_pln(self, env, indent)
         condition_value = self.condition.eval(env, indent+1)
         if condition_value:
             self.true_stmt.eval(env, indent+1)
@@ -98,13 +103,13 @@ class WhileStatement(Statement):
         return 'WhileStatement(%s, %s)' % (self.condition, self.body)
 
     def eval(self, env, indent=0):
-        toprint = smtm_pln(self, env, indent)
+        toprint = stmt_pln(self, env, indent)
         unfoldings = []
         level = indent + 1
         condition_value = self.condition.eval(env, level)
         while condition_value:
             self.body.eval(env, level)
-            unfoldings.append(smtm_pln(self, env, level))
+            unfoldings.append(stmt_pln(self, env, level))
             level += 1
             condition_value = self.condition.eval(env, level)
 
@@ -120,7 +125,7 @@ class IntAexp(Aexp):
         return 'IntAexp(%d)' % self.i
 
     def eval(self, env, indent=0):
-        print(expr_pln(self, env, indent) + str(self.i))
+        print_expr(expr_pln(self, env, indent) + str(self.i))
         return self.i
 
 class VarAexp(Aexp):
@@ -133,10 +138,10 @@ class VarAexp(Aexp):
     def eval(self, env, indent=0):
         toprint = expr_pln(self, env, indent)
         if self.name in env:
-            print(toprint + str(env[self.name]))
+            print_expr(toprint + str(env[self.name]))
             return env[self.name]
         else:
-            print(toprint + "0")
+            print_expr(toprint + "0")
             return 0
 
 class BinopAexp(Aexp):
@@ -162,7 +167,8 @@ class BinopAexp(Aexp):
             value = left_value / right_value
         else:
             raise RuntimeError('unknown operator: ' + self.op)
-        print(toprint + str(value))
+
+        print_expr(toprint + str(value))
         return value
 
 class RelopBexp(Bexp):
@@ -192,7 +198,8 @@ class RelopBexp(Bexp):
             value = left_value != right_value
         else:
             raise RuntimeError('unknown operator: ' + self.op)
-        print(toprint + str(value))
+
+        print_expr(toprint + str(value))
         return value
 
 class AndBexp(Bexp):
@@ -208,7 +215,7 @@ class AndBexp(Bexp):
         left_value = self.left.eval(env, indent+1)
         right_value = self.right.eval(env, indent+1)
         value = left_value and right_value
-        print(toprint + str(value))
+        print_expr(toprint + str(value))
         return value
 
 class OrBexp(Bexp):
@@ -224,7 +231,7 @@ class OrBexp(Bexp):
         left_value = self.left.eval(env, indent+1)
         right_value = self.right.eval(env, indent+1)
         value = left_value or right_value
-        print(toprint + str(value))
+        print_expr(toprint + str(value))
         return value
 
 class NotBexp(Bexp):
@@ -237,5 +244,5 @@ class NotBexp(Bexp):
     def eval(self, env, indent=0):
         toprint = expr_pln(self, env, indent)
         value = not self.exp.eval(env, indent+1)
-        print(toprint + str(value))
+        print_expr(toprint + str(value))
         return value
