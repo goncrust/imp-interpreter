@@ -28,13 +28,14 @@
 import sys
 from imp_parser import *
 from imp_lexer import *
+from policy import HLCPolicy
 
 def usage():
-    sys.stderr.write('Usage: imp filename\n')
+    sys.stderr.write('Usage: imp filename [-c [var=LEVEL] ...]   (e.g. imp prog.imp x=L y=H)\n')
     sys.exit(1)
 
 if __name__ == '__main__':
-    if len(sys.argv) != 2:
+    if len(sys.argv) < 2:
         usage()
     filename = sys.argv[1]
     text = open(filename).read()
@@ -44,11 +45,28 @@ if __name__ == '__main__':
         sys.stderr.write('Parse error!\n')
         sys.exit(1)
     ast = parse_result.value
-    env = {}
 
     indent = 0
-    ast.eval(env, indent)
+    if len(sys.argv) > 2:
+        if sys.argv[2] != "-c":
+            usage()
 
-    sys.stdout.write('Final variable values:\n')
-    for name in env:
-        sys.stdout.write('%s: %s\n' % (name, env[name]))
+        labenv = {}
+        for arg in sys.argv[3:]:
+            name, lab = arg.split('=')
+            labenv[name] = lab
+
+        policy = HLCPolicy()
+
+        try:
+            ast.classify(labenv, policy, indent)
+        except KeyError as e:
+            print(f"Variable {e.args[0]} was not assigned a level. Please use {e.args[0]}=LEVEL")
+            exit(1)
+    else: # len(sys.argv) == 2
+        env = {}
+        ast.eval(env, indent)
+
+        sys.stdout.write('Final variable values:\n')
+        for name in env:
+            sys.stdout.write('%s: %s\n' % (name, env[name]))

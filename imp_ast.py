@@ -38,6 +38,9 @@ def stmt_pln(stmt, env, indent):
 def expr_pln(exp, env, indent):
     return INDENT*indent + "[[ " + repr(exp) + ", " + str(env) + " ]] = "
 
+def lab_pln(node, lab, indent):
+    return INDENT*indent + repr(node) + ": " + lab
+
 class Statement(Equality):
     pass
 
@@ -61,6 +64,12 @@ class AssignStatement(Statement):
         env[self.name] = value
         print(toprint + str(env))
 
+    def classify(self, labenv, policy, indent=0):
+        lab_aexp = self.aexp.classify(labenv, policy, indent+1) # unused for now, useful to check policies
+        lab = labenv[self.name]
+        print(lab_pln(self, lab, indent))
+        return lab
+
 class CompoundStatement(Statement):
     def __init__(self, first, second):
         self.first = first
@@ -74,6 +83,13 @@ class CompoundStatement(Statement):
         self.first.eval(env, indent+1)
         self.second.eval(env, indent+1)
         print(toprint + str(env))
+
+    def classify(self, labenv, policy, indent=0):
+        lab1 = self.first.classify(labenv, policy, indent+1)
+        lab2 = self.second.classify(labenv, policy, indent+1)
+        lab = policy.glb(lab1, lab2)
+        print(lab_pln(self, lab, indent))
+        return lab
 
 class IfStatement(Statement):
     def __init__(self, condition, true_stmt, false_stmt):
@@ -93,6 +109,17 @@ class IfStatement(Statement):
             if self.false_stmt:
                 self.false_stmt.eval(env, indent+1)
         print(toprint + str(env))
+
+    def classify(self, labenv, policy, indent=0):
+        lab_cond = self.condition.classify(labenv, policy, indent+1) # unused for now, useful to check policies
+        lab1 = self.true_stmt.classify(labenv, policy, indent+1)
+        if self.false_stmt:
+            lab2 = self.false_stmt.classify(labenv, policy, indent+1)
+        else:
+            lab2 = policy.top() # top doesn't change glb
+        lab = policy.glb(lab1, lab2)
+        print(lab_pln(self, lab, indent))
+        return lab
 
 class WhileStatement(Statement):
     def __init__(self, condition, body):
@@ -117,6 +144,12 @@ class WhileStatement(Statement):
             print(line + str(env))
         print(toprint + str(env))
 
+    def classify(self, labenv, policy, indent=0):
+        lab_cond = self.condition.classify(labenv, policy, indent+1) # unused for now, useful to check policies
+        lab = self.body.classify(labenv, policy, indent+1)
+        print(lab_pln(self, lab, indent))
+        return lab
+
 class IntAexp(Aexp):
     def __init__(self, i):
         self.i = i
@@ -127,6 +160,11 @@ class IntAexp(Aexp):
     def eval(self, env, indent=0):
         print_expr(expr_pln(self, env, indent) + str(self.i))
         return self.i
+
+    def classify(self, labenv, policy, indent=0):
+        lab = policy.bottom() # no variables
+        print(lab_pln(self, lab, indent))
+        return lab
 
 class VarAexp(Aexp):
     def __init__(self, name):
@@ -143,6 +181,11 @@ class VarAexp(Aexp):
         else:
             print_expr(toprint + "0")
             return 0
+
+    def classify(self, labenv, policy, indent=0):
+        lab = labenv[self.name]
+        print(lab_pln(self, lab, indent))
+        return lab
 
 class BinopAexp(Aexp):
     def __init__(self, op, left, right):
@@ -170,6 +213,13 @@ class BinopAexp(Aexp):
 
         print_expr(toprint + str(value))
         return value
+
+    def classify(self, labenv, policy, indent=0):
+        lab1 = self.left.classify(labenv, policy, indent+1)
+        lab2 = self.right.classify(labenv, policy, indent+1)
+        lab = policy.lub(lab1, lab2)
+        print(lab_pln(self, lab, indent))
+        return lab
 
 class RelopBexp(Bexp):
     def __init__(self, op, left, right):
@@ -202,6 +252,13 @@ class RelopBexp(Bexp):
         print_expr(toprint + str(value))
         return value
 
+    def classify(self, labenv, policy, indent=0):
+        lab1 = self.left.classify(labenv, policy, indent+1)
+        lab2 = self.right.classify(labenv, policy, indent+1)
+        lab = policy.lub(lab1, lab2)
+        print(lab_pln(self, lab, indent))
+        return lab
+
 class AndBexp(Bexp):
     def __init__(self, left, right):
         self.left = left
@@ -217,6 +274,13 @@ class AndBexp(Bexp):
         value = left_value and right_value
         print_expr(toprint + str(value))
         return value
+
+    def classify(self, labenv, policy, indent=0):
+        lab1 = self.left.classify(labenv, policy, indent+1)
+        lab2 = self.right.classify(labenv, policy, indent+1)
+        lab = policy.lub(lab1, lab2)
+        print(lab_pln(self, lab, indent))
+        return lab
 
 class OrBexp(Bexp):
     def __init__(self, left, right):
@@ -234,6 +298,13 @@ class OrBexp(Bexp):
         print_expr(toprint + str(value))
         return value
 
+    def classify(self, labenv, policy, indent=0):
+        lab1 = self.left.classify(labenv, policy, indent+1)
+        lab2 = self.right.classify(labenv, policy, indent+1)
+        lab = policy.lub(lab1, lab2)
+        print(lab_pln(self, lab, indent))
+        return lab
+
 class NotBexp(Bexp):
     def __init__(self, exp):
         self.exp = exp
@@ -246,3 +317,8 @@ class NotBexp(Bexp):
         value = not self.exp.eval(env, indent+1)
         print_expr(toprint + str(value))
         return value
+
+    def classify(self, labenv, policy, indent=0):
+        lab = self.exp.classify(labenv, policy, indent+1)
+        print(lab_pln(self, lab, indent))
+        return lab
