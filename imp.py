@@ -29,9 +29,12 @@ import sys
 from imp_parser import *
 from imp_lexer import *
 from policy import HLCPolicy
+import imp_ast
+from monitor import Monitor, MonitorBlocked
 
 def usage():
-    sys.stderr.write('Usage: imp filename [-c [var=LEVEL] ...]   (e.g. imp prog.imp x=L y=H)\n')
+    sys.stderr.write('Usage: imp filename -c [var=LEVEL ...]  (e.g. imp prog.imp -c x=L y=H)\n'
+                     '       imp filename -m [var=LEVEL ...]  (e.g. imp prog.imp -m xH=H yL=L)\n')
     sys.exit(1)
 
 if __name__ == '__main__':
@@ -47,7 +50,30 @@ if __name__ == '__main__':
     ast = parse_result.value
 
     indent = 0
-    if len(sys.argv) > 2:
+    if len(sys.argv) > 2 and sys.argv[2] == "-m":
+        args = sys.argv[3:]
+        labenv, env = {}, {}
+        for arg in args:
+            name, lab = arg.split('=')
+            labenv[name] = lab
+
+        imp_ast.MONITOR = Monitor(labenv, HLCPolicy(), imp_ast.INDENT)
+
+        try:
+            ast.eval(env, indent)
+        except MonitorBlocked as e:
+            sys.stdout.write('Monitor: %s\n' % e)
+            sys.stdout.write('The monitored execution is stuck: no final memory (= does not terminate).\n')
+            sys.exit(0)
+        except KeyError as e:
+            print(f"Variable {e.args[0]} was not assigned a level. Please use {e.args[0]}=LEVEL")
+            exit(1)
+
+        sys.stdout.write('Final variable values:\n')
+
+        for name in env:
+            sys.stdout.write('%s: %s\n' % (name, env[name]))
+    elif len(sys.argv) > 2:
         if sys.argv[2] != "-c":
             usage()
 

@@ -27,6 +27,7 @@ from equality import *
 
 INDENT = "    "
 PRINT_EXPRS = True
+MONITOR = None
 
 def print_expr(line):
     if PRINT_EXPRS:
@@ -60,6 +61,9 @@ class AssignStatement(Statement):
 
     def eval(self, env, indent=0):
         toprint = stmt_pln(self, env, indent)
+
+        if MONITOR: MONITOR.assign(self.name, self.aexp, indent)  # lab05: label (x, a)
+
         value = self.aexp.eval(env, indent+1)
         env[self.name] = value
         print(toprint + str(env))
@@ -102,12 +106,18 @@ class IfStatement(Statement):
 
     def eval(self, env, indent=0):
         toprint = stmt_pln(self, env, indent)
+
+        if MONITOR: MONITOR.branch(self.condition, indent)
+
         condition_value = self.condition.eval(env, indent+1)
         if condition_value:
             self.true_stmt.eval(env, indent+1)
         else:
             if self.false_stmt:
                 self.false_stmt.eval(env, indent+1)
+
+        if MONITOR: MONITOR.end(indent)
+
         print(toprint + str(env))
 
     def classify(self, labenv, policy, indent=0):
@@ -135,7 +145,13 @@ class WhileStatement(Statement):
         level = indent + 1
         condition_value = self.condition.eval(env, level)
         while condition_value:
+
+            if MONITOR: MONITOR.branch(self.condition, level)
+
             self.body.eval(env, level)
+
+            if MONITOR: MONITOR.end(level)
+
             unfoldings.append(stmt_pln(self, env, level))
             level += 1
             condition_value = self.condition.eval(env, level)
