@@ -34,7 +34,7 @@ from monitor import Monitor, MonitorBlocked
 
 def usage():
     sys.stderr.write('Usage: imp filename -c [var=LEVEL ...]  (e.g. imp prog.imp -c x=L y=H)\n'
-                     '       imp filename -m [var=LEVEL ...]  (e.g. imp prog.imp -m xH=H yL=L)\n')
+                     '       imp filename -m [var=LEVEL ...]  (e.g. imp prog.imp -m x=H y=L)\n')
     sys.exit(1)
 
 if __name__ == '__main__':
